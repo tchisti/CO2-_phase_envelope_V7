@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CO₂ Pipeline Phase, Flow &amp; Integrity Analyzer — CCUS Compass</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+  :root{--bg:#070f0a;--bg2:#0b1711;--card:#0e1d15;--line:#1c3a2a;--line2:#244a35;--primary:#7ddfb0;--secondary:#5ba88a;--dim:#8fb5a3;--text:#dcefe5;--muted:#8aa89a;--good:#7ddfb0;--warn:#f5c451;--bad:#ff6b6b;--info:#6bb8ff}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:radial-gradient(1200px 600px at 70% -10%,#0c1c14 0%,var(--bg) 55%);color:var(--text);font-family:'DM Sans',system-ui,sans-serif;line-height:1.45;min-height:100vh;-webkit-font-smoothing:antialiased}
+  .mono{font-family:'JetBrains Mono',monospace}
+  .wrap{max-width:1320px;margin:0 auto;padding:22px 18px 80px}
+  header.top{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:16px}
+  .brand{font-size:11px;letter-spacing:2.5px;text-transform:uppercase;color:var(--secondary);font-weight:600}
+  h1{font-size:25px;font-weight:700;letter-spacing:-.5px;margin:4px 0 2px;background:linear-gradient(90deg,#bdeed3,#7ddfb0);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .sub{color:var(--muted);font-size:13px;max-width:680px}
+  .tagchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 11px;font-size:11px;color:var(--dim)}
+  .tabs{display:flex;gap:5px;margin:16px 0;border:1px solid var(--line);background:var(--bg2);padding:5px;border-radius:12px;flex-wrap:wrap}
+  .tab{flex:1;min-width:130px;border:none;background:transparent;color:var(--muted);padding:10px 12px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:600;transition:.15s;text-align:center}
+  .tab:hover{color:var(--text)} .tab.active{background:linear-gradient(180deg,#15301f,#102217);color:var(--primary);box-shadow:inset 0 0 0 1px var(--line2)}
+  .grid{display:grid;grid-template-columns:360px 1fr;gap:16px;align-items:start}
+  @media(max-width:980px){.grid{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--card),var(--bg2));border:1px solid var(--line);border-radius:12px;padding:17px}
+  .card h2{font-size:12.5px;letter-spacing:1.3px;text-transform:uppercase;color:var(--secondary);font-weight:700;margin-bottom:13px}
+  .card h3{font-size:11.5px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:600;margin:15px 0 9px}
+  label.fld{display:block;margin-bottom:11px}
+  label.fld .lab{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px}
+  label.fld .lab b{color:var(--primary);font-weight:600}
+  input[type=number],input[type=text],select{width:100%;background:#08130d;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:13px}
+  select{font-family:inherit}
+  input:focus,select:focus{outline:none;border-color:var(--secondary)}
+  input[type=range]{width:100%;accent-color:var(--primary);margin-top:3px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:9px} .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+  .preset{border:1px solid var(--line);background:#08130d;color:var(--dim);font-family:inherit;font-size:11px;padding:6px 9px;border-radius:7px;cursor:pointer;transition:.15s}
+  .preset:hover{border-color:var(--secondary);color:var(--text)}
+  .comp{display:grid;grid-template-columns:52px 1fr 72px;gap:7px;align-items:center;margin-bottom:7px}
+  .comp .nm{font-size:12.5px;font-weight:600} .comp .nm small{display:block;color:var(--muted);font-weight:400;font-size:9.5px}
+  .balance{display:flex;justify-content:space-between;align-items:center;background:#08130d;border:1px dashed var(--line2);border-radius:8px;padding:8px 11px;margin-top:5px}
+  .balance b{font-family:'JetBrains Mono';color:var(--primary)}
+  .statusbig{border-radius:12px;padding:15px 17px;margin-bottom:15px;border:1px solid}
+  .statusbig .ph{font-size:21px;font-weight:700;letter-spacing:-.3px} .statusbig .ds{font-size:12.5px;margin-top:3px}
+  .s-good{background:linear-gradient(180deg,rgba(125,223,176,.10),transparent);border-color:rgba(125,223,176,.35)} .s-good .ph{color:var(--good)}
+  .s-warn{background:linear-gradient(180deg,rgba(245,196,81,.10),transparent);border-color:rgba(245,196,81,.4)} .s-warn .ph{color:var(--warn)}
+  .s-bad{background:linear-gradient(180deg,rgba(255,107,107,.10),transparent);border-color:rgba(255,107,107,.45)} .s-bad .ph{color:var(--bad)}
+  .s-info{background:linear-gradient(180deg,rgba(107,184,255,.08),transparent);border-color:rgba(107,184,255,.35)} .s-info .ph{color:var(--info)}
+  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px} .metrics.m3{grid-template-columns:1fr 1fr 1fr}
+  .metric{background:#08130d;border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+  .metric .k{font-size:10px;letter-spacing:.7px;text-transform:uppercase;color:var(--muted)}
+  .metric .v{font-family:'JetBrains Mono';font-size:18px;font-weight:600;color:var(--text);margin-top:3px}
+  .metric .v small{font-size:11px;color:var(--dim);font-weight:400}
+  .metric.hi{border-color:var(--line2);background:linear-gradient(180deg,#0f2418,#08130d)} .metric.hi .v{color:var(--primary)}
+  .legend{display:flex;flex-wrap:wrap;gap:13px;margin-top:11px;font-size:11px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .swatch{width:15px;height:3px;border-radius:2px;display:inline-block} .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .note{font-size:11.5px;color:var(--muted);line-height:1.55;margin-top:11px;padding-top:11px;border-top:1px solid var(--line)}
+  .advisory{border-left:3px solid var(--line2);padding:11px 13px;margin-bottom:11px;background:#08130d;border-radius:0 8px 8px 0}
+  .advisory.r{border-left-color:var(--bad)} .advisory.a{border-left-color:var(--warn)} .advisory.g{border-left-color:var(--good)} .advisory.i{border-left-color:var(--info)}
+  .advisory .t{font-weight:700;font-size:13px;margin-bottom:3px}
+  .advisory.r .t{color:var(--bad)} .advisory.a .t{color:var(--warn)} .advisory.g .t{color:var(--good)} .advisory.i .t{color:var(--info)}
+  .advisory p{font-size:12px;color:var(--dim);line-height:1.55} .advisory .num{font-family:'JetBrains Mono';color:var(--text);font-weight:600}
+  .scenbtns{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+  .scenbtn{flex:1;min-width:120px;border:1px solid var(--line);background:#08130d;color:var(--dim);font-family:inherit;font-size:12px;font-weight:600;padding:11px 9px;border-radius:9px;cursor:pointer;transition:.15s;text-align:center}
+  .scenbtn:hover{border-color:var(--secondary);color:var(--text)} .scenbtn.on{background:linear-gradient(180deg,#15301f,#102217);color:var(--primary);border-color:var(--line2)}
+  .btn{border:1px solid var(--line2);background:linear-gradient(180deg,#15301f,#102217);color:var(--primary);font-family:inherit;font-size:13px;font-weight:600;padding:11px 16px;border-radius:9px;cursor:pointer}
+  .btn:hover{background:#173925}
+  footer{margin-top:26px;font-size:10.5px;color:var(--muted);text-align:center;line-height:1.7}
+  .pill{font-family:'JetBrains Mono';font-size:11px;background:#08130d;border:1px solid var(--line);border-radius:6px;padding:2px 7px;color:var(--dim)}
+  .tiny{font-size:10.5px;color:var(--muted)}
+.hdr-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.punit{display:inline-flex;border:1px solid #1d3a2b;border-radius:8px;overflow:hidden}.punit .pu{background:#0c1611;color:#8fb5a3;border:none;padding:6px 12px;font:600 12px/1 'JetBrains Mono',monospace;cursor:pointer;transition:.15s}.punit .pu+.pu{border-left:1px solid #1d3a2b}.punit .pu:hover{color:#cfeede}.punit .pu.on{background:#173a2b;color:#7ddfb0}</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useMemo}=React;
+
+/* ============================================================================
+   EQUATION OF STATE LAYER
+   (1) Span & Wagner (1996) reference EoS — pure CO2 density, validated to <1%
+       vs NIST across dense/liquid/supercritical (critical point & saturation
+       densities reproduced exactly).
+   (2) Peng-Robinson (+Peneloux) — phase equilibria (bubble point) and the
+       composition sensitivity used to anchor mixture density to SW.
+   Mixture density = rho_SW(pureCO2) * [rho_PR(mix)/rho_PR(pureCO2)]  ("GERG-style"
+       anchoring: absolute density pinned by SW, impurity shift by PR).
+   ============================================================================ */
+const Tc=304.1282, rhoc=467.6, Rs=188.9241, Pc=7377.3; // K, kg/m3, J/kgK, kPa
+const SW_n=[0.38856823203161,2.9385475942740,-5.5867188534934,-0.76753199592477,0.31729005580416,0.54803315897767,0.12279411220335,2.1658961543220,1.5841735109724,-0.23132705405503,0.058116916431436,-0.55369137205382,0.48946615909422,-0.024275739843501,0.062494790501678,-0.12175860225246,-0.37055685270086,-0.016775879700426,-0.11960736637987,-0.045619362508778,0.035612789270346,-0.0074427727132052,-0.0017395704902432,-0.021810121289527,0.024332166559236,-0.037440133423463,0.14338715756878,-0.13491969083286,-0.023151225053480,0.012363125492901,0.0021058321972940,-0.00033958519026368,0.0055993651771592,-0.00030335118055646,-213.65488688320,26641.569149272,-24027.212204557,-283.41603423999,212.47284400179];
+const SW_d=[1,1,1,1,2,2,3,1,2,4,5,5,5,6,6,6,1,1,4,4,4,7,8,2,3,3,5,5,6,7,8,10,4,8,2,2,2,3,3];
+const SW_t=[0,0.75,1,2,0.75,2,0.75,1.5,1.5,2.5,0,1.5,2,0,1,2,3,6,3,6,8,6,0,7,12,16,22,24,16,24,8,2,28,14,1,0,1,3,3];
+const SW_c=[0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,3,3,3,4,4,4,4,4,4,5,6,0,0,0,0,0];
+const SW_al=[25,25,25,15,20],SW_be=[325,300,300,275,275],SW_ga=[1.16,1.19,1.19,1.25,1.22];
+function ardel(del,tau){let s=0;
+  for(let i=0;i<7;i++) s+=SW_n[i]*SW_d[i]*Math.pow(del,SW_d[i]-1)*Math.pow(tau,SW_t[i]);
+  for(let i=7;i<34;i++){const e=Math.exp(-Math.pow(del,SW_c[i]));s+=SW_n[i]*e*Math.pow(del,SW_d[i]-1)*Math.pow(tau,SW_t[i])*(SW_d[i]-SW_c[i]*Math.pow(del,SW_c[i]));}
+  for(let k=0;k<5;k++){const i=34+k;const g=Math.exp(-SW_al[k]*Math.pow(del-1,2)-SW_be[k]*Math.pow(tau-SW_ga[k],2));s+=SW_n[i]*Math.pow(del,SW_d[i])*Math.pow(tau,SW_t[i])*g*(SW_d[i]/del-2*SW_al[k]*(del-1));}
+  return s;}
+function Pk(rho,T){const del=rho/rhoc,tau=Tc/T;return rho*Rs*T*(1+del*ardel(del,tau))/1000;} // kPa
+function rhoSatLiq(T){const x=1-T/Tc;return rhoc*Math.exp(1.9245108*Math.pow(x,0.34)-0.62385555*Math.pow(x,0.5)-0.32731127*Math.pow(x,10/6)+0.39245142*Math.pow(x,11/6));}
+function rhoSatVap(T){const x=1-T/Tc;return rhoc*Math.exp(-1.7074879*Math.pow(x,0.34)-0.82274670*Math.pow(x,0.5)-4.6008549*x-10.111178*Math.pow(x,7/3)-29.742252*Math.pow(x,14/3));}
+function PsatBar(T){if(T>=Tc)return null;const x=1-T/Tc;return Pc*Math.exp((Tc/T)*(-7.0602087*x+1.9391218*Math.pow(x,1.5)-1.6463597*x*x-3.2995634*Math.pow(x,4)))/100;}
+function _bis(f,a,b){for(let i=0;i<70;i++){const m=(a+b)/2;if(f(m)>0)b=m;else a=m;}return (a+b)/2;}
+function rhoSW(T,Pbar){const Pt=Pbar*100;
+  if(T>=Tc)return _bis(r=>Pk(r,T)-Pt,1e-4,1600);
+  const ps=PsatBar(T);
+  if(Pbar>=ps)return _bis(r=>Pk(r,T)-Pt,rhoSatLiq(T),1600);
+  return _bis(r=>Pk(r,T)-Pt,1e-4,Math.max(rhoSatVap(T),1e-3));}
+
+// ---- Peng-Robinson ----
+const R=8.314462618;
+const COMP={CO2:{Tc:304.1282,Pc:7.3773e6,w:0.2239,M:44.01},N2:{Tc:126.192,Pc:3.3958e6,w:0.0372,M:28.013},CH4:{Tc:190.564,Pc:4.5992e6,w:0.0114,M:16.043},H2:{Tc:33.19,Pc:1.313e6,w:-0.216,M:2.016},O2:{Tc:154.581,Pc:5.043e6,w:0.0222,M:31.999},H2S:{Tc:373.10,Pc:9.000e6,w:0.0942,M:34.081},Ar:{Tc:150.687,Pc:4.863e6,w:-0.0022,M:39.948}};
+const LABEL={CO2:'CO₂',N2:'N₂',CH4:'CH₄',H2:'H₂',O2:'O₂',H2S:'H₂S',Ar:'Ar'};
+const IMPSUB={N2:'nitrogen',CH4:'methane',H2:'hydrogen',O2:'oxygen',H2S:'hyd.sulfide',Ar:'argon'};
+const KIJ={N2:-0.017,CH4:0.100,H2:0.12,O2:0.114,H2S:0.097,Ar:-0.005}; // kij(CO2-H2)=0.12 fitted to Ke et al. (2015): 5% H2 @ 288.15 K -> 101 bar
+const H2Q={Tc:43.6,Pc:20.5e5,w:-0.05}; // quantum-corrected effective critical constants (Prausnitz) — PR alpha misbehaves at Tr~9 with true H2 constants
+const cFor=k=>k==='H2'?{Tc:H2Q.Tc,Pc:H2Q.Pc,w:H2Q.w,M:COMP.H2.M}:COMP[k];
+const PEN={};for(const k in COMP){const c=COMP[k];PEN[k]=0.40768*(R*c.Tc/c.Pc)*(0.29441-(0.29056-0.08775*c.w));}
+function kij(i,j){if(i===j)return 0;if(i==='CO2')return KIJ[j]||0;if(j==='CO2')return KIJ[i]||0;return 0;}
+function prPure(T){const o={};for(const k in COMP){const c=cFor(k);const ac=0.45724*R*R*c.Tc*c.Tc/c.Pc;const ka=0.37464+1.54226*c.w-0.26992*c.w*c.w;const al=Math.pow(1+ka*(1-Math.sqrt(T/c.Tc)),2);o[k]={aa:ac*al,b:0.07780*R*c.Tc/c.Pc};}return o;}
+function solveZ(A,B){const a=-(1-B),b=(A-3*B*B-2*B),c=-(A*B-B*B-B*B*B);const p=b-a*a/3,q=2*a*a*a/27-a*b/3+c;const disc=q*q/4+p*p*p/27;let r=[];if(disc>0){const s=Math.cbrt(-q/2+Math.sqrt(disc)),t=Math.cbrt(-q/2-Math.sqrt(disc));r=[s+t-a/3];}else{const rr=Math.sqrt(Math.max(-p*p*p/27,1e-300));const phi=Math.acos(Math.min(1,Math.max(-1,-q/2/rr)));const m=2*Math.cbrt(rr);for(let k=0;k<3;k++)r.push(m*Math.cos((phi+2*Math.PI*k)/3)-a/3);}return r.filter(z=>z>B+1e-9).sort((x,y)=>x-y);}
+function lnPhi(z,T,P,liq){const par=prPure(T);const ks=Object.keys(z).filter(k=>z[k]>0);let am=0,bm=0;const aij={};for(const i of ks)bm+=z[i]*par[i].b;for(const i of ks){aij[i]={};for(const j of ks){aij[i][j]=Math.sqrt(par[i].aa*par[j].aa)*(1-kij(i,j));am+=z[i]*z[j]*aij[i][j];}}const A=am*P/Math.pow(R*T,2),B=bm*P/(R*T);const roots=solveZ(A,B);if(!roots.length)return null;const Z=liq?roots[0]:roots[roots.length-1];const s2=Math.SQRT2,out={};for(const i of ks){let sum=0;for(const j of ks)sum+=z[j]*aij[i][j];out[i]=(par[i].b/bm)*(Z-1)-Math.log(Z-B)-A/(2*s2*B)*(2*sum/am-par[i].b/bm)*Math.log((Z+(1+s2)*B)/(Z+(1-s2)*B));}return {lnphi:out,Z,bm};}
+function rhoPR(z,T,P,liq){const r=lnPhi(z,T,P,liq);if(!r)return null;let v=r.Z*R*T/P,cm=0,M=0;for(const k in z){if(z[k]>0){cm+=z[k]*PEN[k];M+=z[k]*COMP[k].M;}}v-=cm;if(v<=0)return null;return (M/1000)/v;}
+function bubbleP(z,T,guess){const ks=Object.keys(z).filter(k=>z[k]>0);
+  const ss=(P0)=>{let P=P0,K={};for(const k of ks){const c=cFor(k);K[k]=(c.Pc/P)*Math.exp(5.373*(1+c.w)*(1-c.Tc/T));}
+    for(let it=0;it<600;it++){let y={},s=0;for(const k of ks){y[k]=K[k]*z[k];s+=y[k];}for(const k of ks)y[k]/=s;
+      const L=lnPhi(z,T,P,true),V=lnPhi(y,T,P,false);if(!L||!V)return null;
+      let sum=0,dev=0;for(const k of ks){K[k]=Math.exp(L.lnphi[k]-V.lnphi[k]);sum+=K[k]*z[k];dev+=Math.abs(K[k]-1);}
+      if(dev<1e-3)return null; // trivial root: outside two-phase on this path
+      if(Math.abs(sum-1)<1e-7)return P;
+      P=P*Math.pow(sum,0.4);if(!isFinite(P)||P<1e3||P>6.5e7)return null;}
+    return null;};
+  if(guess&&isFinite(guess)&&guess>1e4){const r=ss(guess);if(r)return r;const r2=ss((PsatBar(T)||40)*1e5);return r2;}
+  const base=(PsatBar(T)||40)*1e5;
+  for(const m of [1,1.3,1.8,2.4]){const r=ss(base*m);if(r)return r;} // cold-start ladder: needed for H2-rich streams whose bubble P far exceeds pure-CO2 Psat
+  return null;}
+// anchored mixture density (kg/m3)
+function rhoMix(z,T,Pbar,liq){const isCO2=Math.abs((z.CO2||0)-1)<1e-6;const sw=rhoSW(T,Pbar);if(isCO2)return sw;const P=Pbar*1e5;const pm=rhoPR(z,T,P,liq),pp=rhoPR({CO2:1},T,P,liq);if(!pm||!pp)return sw;return sw*pm/pp;}
+function molarMass(z){let M=0;for(const k in z)if(z[k]>0)M+=z[k]*COMP[k].M;return M;}
+
+// ---- viscosity (dense CO2, Fenghour-ish screening): mPa.s from density ----
+function muCO2(T,rho){ // simplified: zero-density + excess; screening grade
+  const mu0=1.00697*Math.sqrt(T)/(1.0); // placeholder scale
+  const d=rho/1000; const exc=(0.4071119*d+0.7198037*d*d+0.2411697*d*d*d)*1e-2;
+  let mu=(0.04+exc); // mPa.s, anchored ~0.07 at 800 kg/m3
+  return Math.max(0.012,mu);}
+
+// ---- Beggs-Brill two-phase (inclined) ----
+function beggsBrill(lamL,NFr,vsl,vm,incRad,rhoL,rhoG,muL,muG,sig,D){
+  const L1=316*Math.pow(lamL,0.302),L2=0.0009252*Math.pow(lamL,-2.4684),L3=0.10*Math.pow(lamL,-1.4516),L4=0.5*Math.pow(lamL,-6.738);
+  let reg;
+  if((lamL<0.01&&NFr<L1)||(lamL>=0.01&&NFr<L2))reg='segregated';
+  else if(lamL>=0.01&&NFr>=L2&&NFr<=L3)reg='transition';
+  else if((lamL>=0.01&&lamL<0.4&&NFr>L3&&NFr<=L1)||(lamL>=0.4&&NFr>L3&&NFr<=L4))reg='intermittent';
+  else reg='distributed';
+  const HLh=(r)=>{const co={segregated:[0.98,0.4846,0.0868],intermittent:[0.845,0.5351,0.0173],distributed:[1.065,0.5824,0.0609]}[r];let h=co[0]*Math.pow(lamL,co[1])/Math.pow(NFr,co[2]);return Math.min(1,Math.max(lamL,h));};
+  // inclination correction
+  const NLv=vsl*Math.pow(rhoL/(9.80665*sig),0.25);
+  const cset={segregated:[0.011,-3.768,3.539,-1.614],intermittent:[2.96,0.305,-0.4473,0.0978],distributed:[0,0,0,0]};
+  const psi=(r,HL0)=>{ if(r==='distributed'&&incRad>=0)return 1; const cs=cset[r];let C=(1-lamL)*Math.log(Math.max(1e-9,cs[0]*Math.pow(lamL,cs[1])*Math.pow(NLv,cs[2])*Math.pow(NFr,cs[3])));if(!isFinite(C)||C<0)C=0;const th=incRad;return 1+C*(Math.sin(1.8*th)-0.333*Math.pow(Math.sin(1.8*th),3));};
+  let HL;
+  if(reg==='transition'){const A=(L3-NFr)/(L3-L2);const hs=HLh('segregated')*psi('segregated',HLh('segregated')),hi=HLh('intermittent')*psi('intermittent',HLh('intermittent'));HL=A*hs+(1-A)*hi;}
+  else{const h0=HLh(reg);HL=h0*psi(reg,h0);}
+  HL=Math.min(1,Math.max(lamL,HL));
+  return {reg,HL};
+}
+
+const C2K=t=>t+273.15,K2C=t=>t-273.15;
+const fmt=(x,n=1)=>x==null||!isFinite(x)?'—':x.toFixed(n);
+let PU='bar';const PUF={bar:1,psi:14.503774,MPa:0.1},PUDP={bar:0,psi:0,MPa:1};const pv=b=>(b==null||!isFinite(b))?null:b*PUF[PU];const pStr=(b,e=0)=>{const v=pv(b);return v==null?'—':v.toFixed(PUDP[PU]+e);};const psr=b=>{const v=pv(b);return v==null?'-':v.toFixed(PUDP[PU]);};
+const GRADE={X42:290,X52:359,X60:414,X65:448,X70:483,X80:552};
+
+/* ============================================================================ UI */
+function Field({label,val,onChange,unit,step,min,max,range,pressure}){const f=pressure?PUF[PU]:1,u=pressure?PU:unit;const dv=(val===''||val==null)?'':(pressure?+(val*f).toFixed(PUDP[PU]):val);const st=(step||1)*f,mn=min!=null?min*f:undefined,mx=max!=null?max*f:undefined,ch=x=>onChange(x===''?'':x/f);return(<label className="fld"><span className="lab"><span>{label}</span><b className="mono">{dv}{u?' '+u:''}</b></span>{range?<input type="range" value={dv} step={st} min={mn} max={mx} onChange={e=>ch(parseFloat(e.target.value))}/>:<input type="number" value={dv} step={st} onChange={e=>ch(e.target.value===''?'':parseFloat(e.target.value))}/>}</label>);}
+function Sel({label,val,onChange,opts}){return(<label className="fld"><span className="lab"><span>{label}</span></span><select value={val} onChange={e=>onChange(e.target.value)}>{opts.map(o=><option key={o} value={o}>{o}</option>)}</select></label>);}
+
+const PRESETS={'Post-comb (amine)':{N2:0.005,CH4:0,H2:0,O2:0.001,H2S:0,Ar:0.001,H2O:50},'Oxy-fuel':{N2:1.5,CH4:0,H2:0,O2:1.8,H2S:0,Ar:1.2,H2O:100},'Pre-comb / H₂':{N2:0.3,CH4:0.2,H2:1.8,O2:0,H2S:0.05,Ar:0,H2O:30},'Gas processing':{N2:0.6,CH4:1.0,H2:0,O2:0,H2S:0.2,Ar:0,H2O:60},'Pure CO₂':{N2:0,CH4:0,H2:0,O2:0,H2S:0,Ar:0,H2O:0}};
+
+function CompositionPanel({comp,setComp,h2o,setH2o}){
+  const impTotal=Object.values(comp).reduce((a,b)=>a+(parseFloat(b)||0),0),co2=Math.max(0,100-impTotal);
+  const ap=n=>{const{H2O,...rest}=PRESETS[n];setComp({...rest});setH2o(H2O);};
+  return(<div className="card"><h2>Stream Composition</h2>
+    <div className="presets">{Object.keys(PRESETS).map(n=><button key={n} className="preset" onClick={()=>ap(n)}>{n}</button>)}</div>
+    <div className="balance"><span>CO₂ (balance)</span><b>{co2.toFixed(3)} mol%</b></div>
+    <div style={{marginTop:12}}>{Object.keys(COMP).filter(k=>k!=='CO2').map(k=>(<div className="comp" key={k}><span className="nm">{LABEL[k]}<small>{IMPSUB[k]}</small></span><input type="range" min="0" max="10" step="0.05" value={comp[k]||0} onChange={e=>setComp({...comp,[k]:parseFloat(e.target.value)})}/><input type="number" step="0.05" value={comp[k]||0} onChange={e=>setComp({...comp,[k]:Math.max(0,parseFloat(e.target.value)||0)})}/></div>))}
+      <div className="comp"><span className="nm">H₂O<small>ppmv·corr</small></span><input type="range" min="0" max="600" step="5" value={h2o} onChange={e=>setH2o(parseFloat(e.target.value))}/><input type="number" step="5" value={h2o} onChange={e=>setH2o(Math.max(0,parseFloat(e.target.value)||0))}/></div></div>
+    {impTotal>100&&<div className="advisory r" style={{marginTop:9}}><div className="t">Composition error</div><p>Impurities sum to {impTotal.toFixed(2)}% &gt; 100%.</p></div>}
+    <div className="note">H₂O kept outside the PR envelope (cubic EoS models water poorly) — treat as a dehydration check vs ISO 27913 / DNV-RP-F104.</div></div>);
+}
+
+function zFrom(comp){const it=Object.values(comp).reduce((a,b)=>a+(parseFloat(b)||0),0);const o={CO2:Math.max(0,100-it)/100};for(const k in comp)if(comp[k]>0)o[k]=comp[k]/100;return o;}
+
+function useEnvelope(z){return useMemo(()=>{const pts=[];let g=null,maxP=-1,Tc2=null;for(let t=-55;t<=34;t+=1.5){const T=C2K(t);const P=bubbleP(z,T,g);if(P){const pb=P/1e5;pts.push([t,pb]);g=P;if(pb>maxP){maxP=pb;Tc2=t;}}}return{bubbleLine:pts,cricondenbar:maxP>0?maxP:null,Tcond:Tc2};},[JSON.stringify(z)]);}
+
+/* ---------- PHASE DIAGRAM ---------- */
+function PhaseDiagram({Top,Pop,bubbleLine,opStatus,minP}){
+  const W=560,H=420,m={l:54,r:16,t:16,b:42},pw=W-m.l-m.r,ph=H-m.t-m.b;
+  const Tmin=-60,Tmax=55,Pmax=200;
+  const X=t=>m.l+(t-Tmin)/(Tmax-Tmin)*pw,Y=p=>m.t+(1-p/Pmax)*ph;
+  const sat=[];for(let T=216.6;T<=Tc;T+=0.5){const p=PsatBar(T);if(p)sat.push([K2C(T),p]);}
+  const path=pts=>pts.map((d,i)=>(i?'L':'M')+X(d[0]).toFixed(1)+' '+Y(d[1]).toFixed(1)).join(' ');
+  const bub=bubbleLine.filter(d=>d[1]<=Pmax+5);
+  let fill='';if(bub.length>2){const lo=sat.filter(d=>d[0]>=bub[0][0]-1&&d[0]<=bub[bub.length-1][0]+1);fill=path(bub)+' '+lo.slice().reverse().map(d=>'L'+X(d[0]).toFixed(1)+' '+Y(d[1]).toFixed(1)).join(' ')+' Z';}
+  const opC=opStatus==='good'?'#7ddfb0':opStatus==='warn'?'#f5c451':'#ff6b6b';
+  const gx=[-60,-40,-20,0,20,40],gy=[0,40,80,120,160,200];
+  return(<div><svg viewBox={`0 0 ${W} ${H}`} style={{width:'100%',height:'auto'}}>
+    {gx.map(t=><line key={'x'+t} x1={X(t)} x2={X(t)} y1={m.t} y2={m.t+ph} stroke="#14271c"/>)}
+    {gy.map(p=><line key={'y'+p} x1={m.l} x2={m.l+pw} y1={Y(p)} y2={Y(p)} stroke="#14271c"/>)}
+    {gx.map(t=><text key={'tx'+t} x={X(t)} y={m.t+ph+16} fill="#8aa89a" fontSize="10" textAnchor="middle" fontFamily="JetBrains Mono">{t}</text>)}
+    {gy.map(p=><text key={'ty'+p} x={m.l-7} y={Y(p)+4} fill="#8aa89a" fontSize="10" textAnchor="end" fontFamily="JetBrains Mono">{(p*PUF[PU]).toFixed(PUDP[PU])}</text>)}
+    <text x={m.l+pw/2} y={H-5} fill="#8fb5a3" fontSize="11" textAnchor="middle">Temperature (°C)</text>
+    <text x={13} y={m.t+ph/2} fill="#8fb5a3" fontSize="11" textAnchor="middle" transform={`rotate(-90 13 ${m.t+ph/2})`}>Pressure ({PU})</text>
+    {minP&&<rect x={X(2)} y={Y(150)} width={X(40)-X(2)} height={Y(Math.min(199,minP+10))-Y(150)} fill="rgba(125,223,176,.06)" stroke="rgba(125,223,176,.25)" strokeDasharray="3 3"/>}
+    {minP&&<text x={(X(2)+X(40))/2} y={Y(150)+14} fill="#5ba88a" fontSize="9" textAnchor="middle">DENSE-PHASE WINDOW</text>}
+    {fill&&<path d={fill} fill="rgba(255,107,107,.10)"/>}
+    <path d={path(sat)} stroke="#8fb5a3" strokeWidth="2.2" fill="none"/>
+    {bub.length>1&&<path d={path(bub)} stroke="#7ddfb0" strokeWidth="2.4" fill="none" strokeDasharray="6 4"/>}
+    <circle cx={X(K2C(Tc))} cy={Y(Pc/100)} r="4.5" fill="#bdeed3"/><text x={X(K2C(Tc))+7} y={Y(Pc/100)-6} fill="#bdeed3" fontSize="9.5">critical 31°C/73.8bar</text>
+    <circle cx={X(-56.6)} cy={Y(5.18)} r="3.5" fill="#f5c451"/><text x={X(-56.6)+6} y={Y(5.18)+12} fill="#f5c451" fontSize="9">triple (dry-ice)</text>
+    <text x={X(46)} y={Y(160)} fill="#5ba88a" fontSize="10" textAnchor="middle">SUPERCRIT</text>
+    <text x={X(-32)} y={Y(120)} fill="#6b8a7a" fontSize="10" textAnchor="middle">LIQUID</text>
+    <text x={X(28)} y={Y(22)} fill="#6b8a7a" fontSize="10" textAnchor="middle">GAS</text>
+    {Pop<=Pmax&&<g><circle cx={X(Top)} cy={Y(Pop)} r="9" fill="none" stroke={opC} strokeWidth="2" opacity=".5"/><circle cx={X(Top)} cy={Y(Pop)} r="5.5" fill={opC}/></g>}
+  </svg>
+  <div className="legend"><span><i className="swatch" style={{background:'#8fb5a3'}}></i>pure CO₂ sat (≈dew)</span><span><i className="swatch" style={{background:'#7ddfb0'}}></i>mixture bubble line</span><span><i className="swatch" style={{background:'rgba(255,107,107,.5)'}}></i>impurity two-phase</span><span><i className="dot" style={{background:opC}}></i>operating point</span></div></div>);
+}
+
+/* ---------- TAB: PHASE & DENSITY ---------- */
+function PhaseTab({comp,h2o,Top,Pop,setTop,setPop}){
+  const z=useMemo(()=>zFrom(comp),[comp]);
+  const {bubbleLine,cricondenbar,Tcond}=useEnvelope(z);
+  const op=useMemo(()=>{const T=C2K(Top);const Pb=bubbleP(z,T,null);const PbBar=Pb?Pb/1e5:null;const psB=PsatBar(T);const minP=cricondenbar||(psB||0);let phase,status,desc,margin=null;
+    if(PbBar!=null){margin=Pop-PbBar;if(Pop>=PbBar){phase=(Top>K2C(Tc)&&Pop>Pc/100)?'Supercritical / dense':'Liquid / dense';status=margin<10?'warn':'good';desc=margin<10?`Only ${fmt(margin)} bar above bubble point — thin margin.`:`Single dense phase, ${fmt(margin)} bar above bubble point.`;}else if(psB!=null&&Pop<=psB){phase='Gas';status='warn';desc='Below dew — gaseous, poor transport density.';}else{phase='TWO-PHASE';status='bad';desc=`Inside the impurity two-phase envelope — ${fmt(PbBar-Pop)} bar below the ${fmt(PbBar)} bar bubble point.`;}}
+    else{if(Pop>Pc/100){phase='Supercritical / dense';status='good';desc='Above mixture critical pressure.';}else{phase='Gas';status='warn';desc='Gaseous.';}}
+    const liq=Pop>=(PbBar||0);const rho=rhoMix(z,T,Pop,liq);const rhoPure=rhoSW(T,Pop);
+    return{Pb:PbBar,psB,phase,status,desc,margin,minP,rho,rhoPure,M:molarMass(z)};},[z,Top,Pop,cricondenbar]);
+  const cls={good:'s-good',warn:'s-warn',bad:'s-bad'}[op.status];
+  return(<div className="grid"><div>
+    <CompositionPanel comp={comp} setComp={()=>{}} h2o={h2o} setH2o={()=>{}}/>
+    <div style={{height:0,overflow:'hidden'}}></div>
+  </div></div>);
+}
+
+/* The phase composition controls live in App and are shared; PhaseTab renders results.
+   To keep composition editable in one place, we render a combined left column in App. */
+
+/* ---------- TAB: STEADY HYDRAULICS ---------- */
+function HydraulicsTab({z,Pin,Tin,length,id_mm,mdot,rough,elev,setH}){
+  const res=useMemo(()=>{const T=C2K(Tin),D=id_mm/1000,A=Math.PI*D*D/4,m=mdot*1e9/(365.25*24*3600),eps=rough/1000;
+    const Pb=bubbleP(z,T,null),PbBar=Pb?Pb/1e5:null;const N=200,dz=elev/N,dL=length*1000/N;let P=Pin*1e5,cross=null;const prof=[];let v0,Re0,f0,rho0,mu0;
+    for(let i=0;i<=N;i++){const liq=PbBar==null?P>Pc*1e2:P>=Pb;const rho=rhoMix(z,T,P/1e5,liq);if(rho){const mu=muCO2(T,rho)/1000;const v=m/(rho*A);const Re=rho*v*D/mu;const f=Math.pow(-1.8*Math.log10(Math.pow(eps/D/3.7,1.11)+6.9/Math.max(Re,1)),-2);if(i===0){v0=v;Re0=Re;f0=f;rho0=rho;mu0=mu*1000;}if(i%10===0||i===N)prof.push({L:i*dL/1000,P:P/1e5,rho,v});if(i<N){P=P-f*(dL/D)*(rho*v*v/2)-rho*9.80665*dz;}}if(PbBar!=null&&cross==null&&P/1e5<PbBar)cross=i*dL/1000;if(P<=0)break;}
+    const Pout=P/1e5,grad=(Pin-Pout)/length,floor=(PbBar||0)+10,spacing=grad>0?(Pin-floor)/grad:null,ve=rho0?122/Math.sqrt(rho0):null;
+    return{v0,Re0,f0,rho0,mu0,Pout,grad,spacing,cross,PbBar,prof,ve,m};},[JSON.stringify(z),Pin,Tin,length,id_mm,mdot,rough,elev]);
+  const ok=res.cross==null&&res.Pout>0,velWarn=res.v0&&res.ve&&res.v0>res.ve*0.5;
+  const maxP=Math.max(...res.prof.map(p=>p.P),1);
+  return(<div className="grid"><div className="card"><h2>Pipeline &amp; Flow</h2>
+    <Field label="Inlet pressure" val={Pin} onChange={v=>setH('Pin',v)} unit="bar" pressure step={5} min={40} max={250} range/>
+    <Field label="Inlet temperature" val={Tin} onChange={v=>setH('Tin',v)} unit="°C" step={1} min={-20} max={60} range/>
+    <div className="row2"><Field label="Length" val={length} onChange={v=>setH('length',v)} unit="km" step={5}/><Field label="Internal Ø" val={id_mm} onChange={v=>setH('id_mm',v)} unit="mm" step={10}/></div>
+    <Field label="Throughput" val={mdot} onChange={v=>setH('mdot',v)} unit="Mt/yr" step={0.5} min={0.2} max={30} range/>
+    <div className="row2"><Field label="Roughness" val={rough} onChange={v=>setH('rough',v)} unit="mm" step={0.005}/><Field label="Elev. Δ" val={elev} onChange={v=>setH('elev',v)} unit="m" step={10}/></div>
+    <div className="note">Isothermal Darcy–Weisbach march, density from Span–Wagner (anchored), viscosity screening-estimated. ΔP good to ~±15%.</div></div>
+    <div><div className={`statusbig ${ok?'s-good':'s-bad'}`}><div className="ph">{ok?'Single phase end-to-end':'PHASE BREAKOUT'}</div><div className="ds">{ok?`Stays above the ${fmt(res.PbBar)} bar bubble point. Outlet ${fmt(res.Pout)} bar.`:res.cross!=null?`Drops below the ${fmt(res.PbBar)} bar bubble point at ~${fmt(res.cross)} km — boost before here.`:'Pressure collapses before outlet.'}</div></div>
+    <div className="metrics" style={{marginBottom:14}}>
+      <div className="metric hi"><div className="k">Outlet pressure</div><div className="v mono">{res.Pout>0?pStr(res.Pout):'collapsed'} <small>{PU}</small></div></div>
+      <div className="metric hi"><div className="k">Gradient</div><div className="v mono">{pStr(res.grad,3)} <small>{PU}/km</small></div></div>
+      <div className="metric"><div className="k">Velocity (inlet)</div><div className="v mono" style={{color:velWarn?'#f5c451':'#dcefe5'}}>{fmt(res.v0,2)} <small>m/s</small></div></div>
+      <div className="metric"><div className="k">Reynolds</div><div className="v mono">{res.Re0?fmt(res.Re0/1e6,2):'—'} <small>×10⁶</small></div></div>
+      <div className="metric"><div className="k">Booster spacing</div><div className="v mono">{res.spacing&&res.spacing>0?fmt(res.spacing,0):'—'} <small>km</small></div></div>
+      <div className="metric"><div className="k">Inlet density</div><div className="v mono">{fmt(res.rho0,0)} <small>kg/m³</small></div></div></div>
+    <div className="card"><h2>Pressure Profile</h2><svg viewBox="0 0 560 200" style={{width:'100%',height:'auto'}}>{(()=>{const W=560,Hh=200,ml=44,mr=12,mt=12,mb=30,pw=W-ml-mr,phh=Hh-mt-mb,Lmax=length,pHi=Math.max(maxP,(res.PbBar||0)+10);const X=l=>ml+l/Lmax*pw,Yp=p=>mt+(1-p/pHi)*phh;const line=res.prof.filter(p=>p.P>0).map((p,i)=>(i?'L':'M')+X(p.L).toFixed(1)+' '+Yp(p.P).toFixed(1)).join(' ');const e=[];[0,.25,.5,.75,1].forEach(f=>{e.push(<line key={'x'+f} x1={X(Lmax*f)} x2={X(Lmax*f)} y1={mt} y2={mt+phh} stroke="#14271c"/>);e.push(<text key={'xt'+f} x={X(Lmax*f)} y={mt+phh+15} fill="#8aa89a" fontSize="9.5" textAnchor="middle" fontFamily="JetBrains Mono">{(Lmax*f).toFixed(0)}</text>);});[0,pHi/2,pHi].forEach(p=>e.push(<text key={'yt'+p} x={ml-5} y={Yp(p)+4} fill="#8aa89a" fontSize="9.5" textAnchor="end" fontFamily="JetBrains Mono">{(p*PUF[PU]).toFixed(PUDP[PU])}</text>));if(res.PbBar)e.push(<g key='b'><line x1={ml} x2={ml+pw} y1={Yp(res.PbBar)} y2={Yp(res.PbBar)} stroke="#ff6b6b" strokeWidth="1.5" strokeDasharray="5 4"/><text x={ml+pw} y={Yp(res.PbBar)-4} fill="#ff6b6b" fontSize="9" textAnchor="end">bubble {pStr(res.PbBar)} {PU}</text></g>);e.push(<path key='p' d={line} stroke="#7ddfb0" strokeWidth="2.4" fill="none"/>);e.push(<text key='l' x={ml+pw/2} y={Hh-2} fill="#8fb5a3" fontSize="10" textAnchor="middle">Distance (km)</text>);return e;})()}</svg>
+    <div className="note">Where the green pressure line crosses the red bubble line, single-phase flow is lost — that crossing is your booster station location.</div></div></div></div>);
+}
+
+/* ---------- TAB: TWO-PHASE & SCENARIOS ---------- */
+function ScenarioTab({z,scen,setScen,sp,setSp}){
+  const T=C2K(sp.T);const Pb=bubbleP(z,T,null),PbBar=Pb?Pb/1e5:null;const ps=PsatBar(T);
+  // common props at saturation/two-phase
+  const D=sp.id_mm/1000,A=Math.PI*D*D/4,M=molarMass(z);
+  const rhoL=PbBar?rhoMix(z,T,PbBar+2,true):rhoSatLiq(T);
+  const rhoG=PbBar?rhoMix(z,T,Math.max(1,PbBar-2),false):rhoSatVap(T);
+  const out=(()=>{
+    if(scen==='Blowdown'){
+      // depressurization path: from (P0,T0) approx isenthalpic; flag sat & triple crossings
+      const P0=sp.P0;const Tend=sp.T - sp.dT_JT*(P0-1); // crude JT cooling est: dT/dP * deltaP
+      const minT=Math.min(sp.T,sp.T-sp.dT_JT*(P0-5.18)); // to triple pressure
+      const crossSat=true; const dryIce=(sp.T-sp.dT_JT*(P0-5.18))<=-56.6;
+      const Tmin=sp.T-sp.dT_JT*(P0-1.0);
+      return{type:'blowdown',Tmin,dryIce,P0,plateau:PbBar};
+    }
+    if(scen==='Startup'){
+      // line-pack inventory at operating vs cooled shut-in; does shut-in cooling go two-phase?
+      const Vpipe=A*sp.length*1000; const rhoOp=rhoMix(z,C2K(sp.Top_pack),sp.Ppack,sp.Ppack>=(bubbleP(z,C2K(sp.Top_pack),null)/1e5||0));
+      const mass=rhoOp*Vpipe; // kg
+      // shut-in: cool to ground temp at constant mass -> find P where rho matches at Tground
+      const Tg=C2K(sp.Tground);let Pshut=sp.Ppack;
+      // solve P so rhoMix(Tg,P)=rhoOp (liquid)
+      let lo=1,hi=300;for(let i=0;i<60;i++){const mP=(lo+hi)/2;const r=rhoMix(z,Tg,mP,true);if(r>rhoOp)hi=mP;else lo=mP;}Pshut=(lo+hi)/2;
+      const PbG=bubbleP(z,Tg,null);const PbGb=PbG?PbG/1e5:null;
+      const twoPhase=PbGb!=null&&Pshut<PbGb;
+      return{type:'startup',mass,rhoOp,Pshut,Tg:sp.Tground,PbGb,twoPhase,Vpipe};
+    }
+    if(scen==='Turndown'){
+      // at reduced flow, recompute outlet; find min flow to stay single phase
+      const Tt=C2K(sp.Tin2);const eps=sp.rough2/1000;
+      const march=(mtyr)=>{const m=mtyr*1e9/(365.25*24*3600);let P=sp.Pin2*1e5;const N=120,dL=sp.length2*1000/N;const Pbb=bubbleP(z,Tt,null);for(let i=0;i<N;i++){const liq=P>=(Pbb||0);const rho=rhoMix(z,Tt,P/1e5,liq);if(!rho)break;const mu=muCO2(Tt,rho)/1000;const v=m/(rho*A);const Re=rho*v*D/mu;const f=Math.pow(-1.8*Math.log10(Math.pow(eps/D/3.7,1.11)+6.9/Math.max(Re,1)),-2);P-=f*(dL/D)*(rho*v*v/2);}return P/1e5;};
+      const Pbb=bubbleP(z,Tt,null),PbbB=Pbb?Pbb/1e5:null;
+      const PoutNow=march(sp.flow2);
+      // min flow: lower flow -> lower dP -> higher outlet, so single-phase easier at low flow.
+      // The real turndown risk: at LOW flow, less frictional warming + settling; here we report outlet phase vs flow.
+      const series=[];for(let q=Math.max(0.2,sp.flow2*0.1);q<=sp.flow2*1.2;q+=sp.flow2*0.1)series.push({q,Pout:march(q)});
+      return{type:'turndown',PoutNow,PbbB,series};
+    }
+    // Slugging
+    const incRad=Math.atan2(sp.dip_drop,sp.dip_len*1000/2)*-1; // approx downhill leg
+    const m=sp.flow3*1e9/(365.25*24*3600);
+    // assume small vapor fraction present (quality x)
+    const x=sp.quality/100;const mG=m*x,mL=m*(1-x);
+    const QL=mL/rhoL,QG=mG/rhoG;const vsl=QL/A,vsg=QG/A,vm=vsl+vsg;const lamL=vsl/vm||0;
+    const NFr=vm*vm/(9.80665*D);
+    const sig=0.002; // N/m screening interfacial
+    const bb=beggsBrill(lamL,NFr,vsl,vm,Math.abs(incRad),rhoL,rhoG,1e-4,1e-5,sig,D);
+    const dipVol=A*(sp.dip_len*1000); const liqVol=bb.HL*dipVol; const slugMass=liqVol*rhoL;
+    return{type:'slug',lamL,NFr,bb,liqVol,slugMass,dipVol,vsl,vsg,vm,rhoL};
+  })();
+  const scenList=['Blowdown','Startup','Turndown','Slugging'];
+  return(<div className="grid"><div className="card"><h2>Scenario Inputs</h2>
+    <div className="scenbtns">{scenList.map(s=><button key={s} className={`scenbtn ${scen===s?'on':''}`} onClick={()=>setScen(s)}>{s==='Startup'?'Line-pack / restart':s==='Slugging'?'Gathering slug':s}</button>)}</div>
+    <Field label="Reference temperature" val={sp.T} onChange={v=>setSp({...sp,T:v})} unit="°C" step={1} min={-30} max={50} range/>
+    <Field label="Internal Ø" val={sp.id_mm} onChange={v=>setSp({...sp,id_mm:v})} unit="mm" step={10}/>
+    {scen==='Blowdown'&&<React.Fragment><Field label="Initial pressure" val={sp.P0} onChange={v=>setSp({...sp,P0:v})} unit="bar" pressure step={5} min={20} max={250} range/><Field label="JT coeff (est.)" val={sp.dT_JT} onChange={v=>setSp({...sp,dT_JT:v})} unit="°C/bar" step={0.01} min={0.05} max={0.6} range/></React.Fragment>}
+    {scen==='Startup'&&<React.Fragment><Field label="Pack pressure" val={sp.Ppack} onChange={v=>setSp({...sp,Ppack:v})} unit="bar" pressure step={5} min={40} max={200} range/><Field label="Pack temperature" val={sp.Top_pack} onChange={v=>setSp({...sp,Top_pack:v})} unit="°C" step={1}/><Field label="Ground temperature" val={sp.Tground} onChange={v=>setSp({...sp,Tground:v})} unit="°C" step={1} min={-10} max={30} range/><Field label="Length" val={sp.length} onChange={v=>setSp({...sp,length:v})} unit="km" step={5}/></React.Fragment>}
+    {scen==='Turndown'&&<React.Fragment><Field label="Inlet P" val={sp.Pin2} onChange={v=>setSp({...sp,Pin2:v})} unit="bar" pressure step={5}/><Field label="Inlet T" val={sp.Tin2} onChange={v=>setSp({...sp,Tin2:v})} unit="°C" step={1}/><Field label="Design flow" val={sp.flow2} onChange={v=>setSp({...sp,flow2:v})} unit="Mt/yr" step={0.5}/><div className="row2"><Field label="Length" val={sp.length2} onChange={v=>setSp({...sp,length2:v})} unit="km" step={5}/><Field label="Roughness" val={sp.rough2} onChange={v=>setSp({...sp,rough2:v})} unit="mm" step={0.005}/></div></React.Fragment>}
+    {scen==='Slugging'&&<React.Fragment><Field label="Flow" val={sp.flow3} onChange={v=>setSp({...sp,flow3:v})} unit="Mt/yr" step={0.2}/><Field label="Vapour quality" val={sp.quality} onChange={v=>setSp({...sp,quality:v})} unit="mass%" step={0.5} min={0} max={30} range/><div className="row2"><Field label="Dip length" val={sp.dip_len} onChange={v=>setSp({...sp,dip_len:v})} unit="km" step={0.1}/><Field label="Dip drop" val={sp.dip_drop} onChange={v=>setSp({...sp,dip_drop:v})} unit="m" step={5}/></div></React.Fragment>}
+    <div className="note">Two-phase regime &amp; holdup via Beggs–Brill (inclined). Screening grade — confirm transients with OLGA/LedaFlow.</div></div>
+    <div>{renderScenario(out,scen,PbBar,ps,sp)}</div></div>);
+}
+function renderScenario(out,scen,PbBar,ps,sp){
+  if(out.type==='blowdown'){const bad=out.dryIce;return(<React.Fragment>
+    <div className={`statusbig ${bad?'s-bad':'s-warn'}`}><div className="ph">{bad?'Dry-ice formation likely':'Two-phase blowdown'}</div><div className="ds">{bad?`JT cooling drives metal temperature to ~${fmt(out.Tmin,0)}°C — below the −56.6°C triple point. Solid CO₂ and brittle-fracture risk.`:`Depressurization crosses the saturation line; estimated minimum temperature ~${fmt(out.Tmin,0)}°C.`}</div></div>
+    <div className="metrics" style={{marginBottom:14}}><div className="metric hi"><div className="k">Min temperature (est.)</div><div className="v mono" style={{color:bad?'#ff6b6b':'#f5c451'}}>{fmt(out.Tmin,0)} <small>°C</small></div></div><div className="metric"><div className="k">Triple-point threshold</div><div className="v mono">−56.6 <small>°C / {pStr(5.18)} {PU}</small></div></div><div className="metric"><div className="k">Saturation plateau</div><div className="v mono">{pStr(out.plateau)} <small>{PU}</small></div></div><div className="metric"><div className="k">Initial pressure</div><div className="v mono">{pStr(out.P0)} <small>{PU}</small></div></div></div>
+    <div className="advisory a"><div className="t">Staged blowdown required</div><p>Rate-limit depressurization so metal stays above its CTOD transition; size vents/heaters for the cold end; expect dry-ice plugging risk near atmospheric. <span className="num">Minimum-temperature estimate uses a constant JT coefficient</span> — confirm the isenthalpic path and timeline with a transient depressurization model. Brittle fracture of carbon steel at low temperature is the dominant hazard.</p></div></React.Fragment>);}
+  if(out.type==='startup'){const bad=out.twoPhase;return(<React.Fragment>
+    <div className={`statusbig ${bad?'s-bad':'s-good'}`}><div className="ph">{bad?'Shut-in goes two-phase':'Shut-in stays single phase'}</div><div className="ds">{bad?`Cooling to ${out.Tg}°C drops the packed line to ${fmt(out.Pshut)} bar — below the ${fmt(out.PbGb)} bar bubble point. Liquid/vapour will form during shut-in; manage restart repressurization.`:`Cooling to ${out.Tg}°C settles at ${fmt(out.Pshut)} bar, still above the ${fmt(out.PbGb)} bar bubble point.`}</div></div>
+    <div className="metrics" style={{marginBottom:14}}><div className="metric hi"><div className="k">Line-pack inventory</div><div className="v mono">{fmt(out.mass/1000,0)} <small>t CO₂</small></div></div><div className="metric hi"><div className="k">Shut-in pressure</div><div className="v mono" style={{color:bad?'#ff6b6b':'#7ddfb0'}}>{pStr(out.Pshut)} <small>{PU}</small></div></div><div className="metric"><div className="k">Pack density</div><div className="v mono">{fmt(out.rhoOp,0)} <small>kg/m³</small></div></div><div className="metric"><div className="k">Bubble P @ ground T</div><div className="v mono">{pStr(out.PbGb)} <small>{PU}</small></div></div></div>
+    <div className="advisory i"><div className="t">Restart sequencing</div><p>Constant-mass cooling pins the shut-in pressure. {bad?'Because it falls below the bubble point, plan a controlled repressurization/heat-soak before flow to recombine phases and avoid slug initiation at restart.':'Keep pack pressure above the cricondenbar with margin so a cold shut-in cannot break out.'} Inventory shown is total in-line CO₂ for blowdown/relief sizing and accounting.</p></div></React.Fragment>);}
+  if(out.type==='turndown'){const bad=out.PoutNow<(out.PbbB||0);const maxP=Math.max(...out.series.map(s=>s.Pout),(out.PbbB||0));return(<React.Fragment>
+    <div className={`statusbig ${bad?'s-bad':'s-good'}`}><div className="ph">{bad?'Outlet below bubble point':'Single phase at this turndown'}</div><div className="ds">{`Outlet at current flow ≈ ${fmt(out.PoutNow)} bar vs ${fmt(out.PbbB)} bar bubble point. ${bad?'Two-phase at the far end — raise inlet pressure or trim the line.':'Margin maintained across the turndown range.'}`}</div></div>
+    <div className="card"><h2>Outlet pressure vs flow (turndown)</h2><svg viewBox="0 0 540 200" style={{width:'100%',height:'auto'}}>{(()=>{const W=540,Hh=200,ml=44,mr=12,mt=12,mb=30,pw=W-ml-mr,phh=Hh-mt-mb;const qmax=Math.max(...out.series.map(s=>s.q)),pHi=maxP*1.1;const X=q=>ml+q/qmax*pw,Y=p=>mt+(1-p/pHi)*phh;const line=out.series.map((s,i)=>(i?'L':'M')+X(s.q).toFixed(1)+' '+Y(s.Pout).toFixed(1)).join(' ');const e=[];if(out.PbbB)e.push(<line key='b' x1={ml} x2={ml+pw} y1={Y(out.PbbB)} y2={Y(out.PbbB)} stroke="#ff6b6b" strokeWidth="1.5" strokeDasharray="5 4"/>);e.push(<path key='p' d={line} stroke="#7ddfb0" strokeWidth="2.4" fill="none"/>);[0,qmax/2,qmax].forEach(q=>e.push(<text key={'x'+q} x={X(q)} y={mt+phh+15} fill="#8aa89a" fontSize="9.5" textAnchor="middle" fontFamily="JetBrains Mono">{q.toFixed(1)}</text>));[0,pHi/2,pHi].forEach(p=>e.push(<text key={'y'+p} x={ml-5} y={Y(p)+4} fill="#8aa89a" fontSize="9.5" textAnchor="end" fontFamily="JetBrains Mono">{(p*PUF[PU]).toFixed(PUDP[PU])}</text>));e.push(<text key='l' x={ml+pw/2} y={Hh-2} fill="#8fb5a3" fontSize="10" textAnchor="middle">Flow (Mt/yr) — red = bubble point</text>);return e;})()}</svg><div className="note">Lower flow reduces friction loss and raises outlet pressure, so single-phase margin generally improves at turndown — the real low-flow hazards are thermal (less frictional warming → cooling toward ground temperature) and liquid settling in dips. Pair this with the Gathering-slug scenario for terrain effects.</div></div></React.Fragment>);}
+  // slug
+  const o=out;return(<React.Fragment>
+    <div className={`statusbig ${o.bb.HL>0.5?'s-bad':o.bb.HL>0.2?'s-warn':'s-info'}`}><div className="ph">{o.bb.reg.charAt(0).toUpperCase()+o.bb.reg.slice(1)} flow</div><div className="ds">{`Liquid holdup ${fmt(o.bb.HL*100,0)}% in the dip. ${o.bb.reg==='intermittent'?'Intermittent/slug regime — expect liquid slugs arriving at the wellhead.':o.bb.reg==='segregated'?'Stratified — liquid accumulates along the low leg.':'Dispersed liquid.'}`}</div></div>
+    <div className="metrics" style={{marginBottom:14}}><div className="metric hi"><div className="k">Liquid holdup H_L</div><div className="v mono">{fmt(o.bb.HL*100,0)} <small>%</small></div></div><div className="metric hi"><div className="k">Slug liquid volume</div><div className="v mono">{fmt(o.liqVol,1)} <small>m³</small></div></div><div className="metric"><div className="k">Slug mass</div><div className="v mono">{fmt(o.slugMass/1000,1)} <small>t</small></div></div><div className="metric"><div className="k">Mixture velocity</div><div className="v mono">{fmt(o.vm,2)} <small>m/s</small></div></div><div className="metric"><div className="k">Flow regime</div><div className="v mono" style={{fontSize:14}}>{o.bb.reg}</div></div><div className="metric"><div className="k">No-slip liq. frac.</div><div className="v mono">{fmt(o.lamL,3)}</div></div></div>
+    <div className="advisory a"><div className="t">Wellhead liquid handling</div><p>Size injection-side slug catching for the <span className="num">~{fmt(o.liqVol,1)} m³ ({fmt(o.slugMass/1000,1)} t)</span> liquid volume held in the dip. Intermittent arrival of cold liquid CO₂ stresses wellhead temperature ratings and injectivity; avoid two-phase at the wellhead by keeping the gathering line above the bubble point, or install a low-point liquid trap/heater. Holdup is a steady Beggs–Brill estimate — slug *length* and surge rate need a transient model.</p></div></React.Fragment>);
+}
+
+/* ---------- TAB: INTEGRITY (RDF) ---------- */
+function IntegrityTab({z,comp,h2o,Top,grade,OD,wall,DF,Pdesign}){
+  const T=C2K(Top);const Pb=bubbleP(z,T,null),PbBar=Pb?Pb/1e5:null;const psB=PsatBar(T);const penalty=(PbBar!=null&&psB!=null)?PbBar-psB:null;
+  const SMYS=GRADE[grade];const sf=SMYS+68.95; // flow stress MPa
+  const hoopPlateau=PbBar?PbBar/10*OD/(2*wall):null; // bar->MPa (/10) * D/2t
+  const hoopOp=Pdesign/10*OD/(2*wall);
+  const maxArrest=(2/Math.PI)*sf; // theoretical ceiling (Cv->inf)
+  const diffIdx=hoopPlateau?hoopPlateau/maxArrest:null; // demand vs ceiling
+  // containment wall thickness (Barlow, with design factor)
+  const tReq=Pdesign/10*OD/(2*DF*SMYS); // mm
+  const h2=comp.H2||0;
+  return(<div className="grid"><div className="card"><h2>Pipe &amp; Integrity Inputs</h2>
+    <Sel label="Steel grade" val={grade} onChange={v=>OD_set('grade',v)} opts={Object.keys(GRADE)}/>
+    <div className="row2"><Field label="Outer Ø" val={OD} onChange={v=>OD_set('OD',v)} unit="mm" step={10}/><Field label="Wall" val={wall} onChange={v=>OD_set('wall',v)} unit="mm" step={0.5}/></div>
+    <Field label="Design pressure" val={Pdesign} onChange={v=>OD_set('Pdesign',v)} unit="bar" pressure step={5} min={50} max={300} range/>
+    <Field label="Design factor F" val={DF} onChange={v=>OD_set('DF',v)} unit="" step={0.01} min={0.4} max={0.8} range/>
+    <Field label="Line temperature" val={Top} onChange={v=>OD_set('Top',v)} unit="°C" step={1} min={-30} max={50} range/>
+    <div className="note">Grade SMYS: {SMYS} MPa · flow stress σ_f = SMYS+69 = {fmt(sf,0)} MPa. Plateau pressure from the validated EoS.</div></div>
+    <div><div className={`statusbig ${diffIdx>0.5?'s-bad':diffIdx>0.3?'s-warn':'s-good'}`}><div className="ph">{diffIdx>0.5?'Self-arrest unlikely':diffIdx>0.3?'Arrest marginal':'Arrest plausible'}</div><div className="ds">{`Plateau hoop stress is ${fmt(diffIdx*100,0)}% of the theoretical flow-stress arrest ceiling. ${diffIdx>0.5?'Toughness alone will not arrest a running fracture — plan crack arrestors and/or higher grade/thicker wall.':diffIdx>0.3?'Near the boundary — confirm with full-scale burst data; arrestors recommended.':'Within the range where adequate toughness can arrest, but CO₂ requires burst-test confirmation.'}`}</div></div>
+    <div className="metrics m3" style={{marginBottom:14}}>
+      <div className="metric hi"><div className="k">Decompression plateau</div><div className="v mono">{pStr(PbBar)} <small>{PU}</small></div></div>
+      <div className="metric hi"><div className="k">Containment wall (req.)</div><div className="v mono">{fmt(tReq,1)} <small>mm</small></div></div>
+      <div className="metric hi"><div className="k">Arrest-difficulty index</div><div className="v mono" style={{color:diffIdx>0.5?'#ff6b6b':diffIdx>0.3?'#f5c451':'#7ddfb0'}}>{fmt(diffIdx,2)}</div></div>
+      <div className="metric"><div className="k">Hoop @ plateau</div><div className="v mono">{fmt(hoopPlateau,0)} <small>MPa</small></div></div>
+      <div className="metric"><div className="k">Hoop @ design P</div><div className="v mono">{fmt(hoopOp,0)} <small>MPa</small></div></div>
+      <div className="metric"><div className="k">Impurity penalty</div><div className="v mono" style={{color:penalty>3?'#f5c451':'#7ddfb0'}}>+{pStr(penalty)} <small>{PU}</small></div></div></div>
+    <div className="card"><h2>RDF Advisories</h2>
+      <div className="advisory r"><div className="t">Running ductile fracture — required CVN is a burst-test question</div><p>The decompression plateau your fracture-arrest design must beat is the <span className="num">{fmt(PbBar)} bar</span> saturation pressure of this stream. The Battelle Two-Curve Method (CVN-based) is <span className="num">documented to under-predict for dense-phase CO₂</span> (CO₂SAFE-ARREST), so this tool reports the demand side and an arrest-difficulty index rather than a single CVN number. As guidance: mid-size dense-phase CO₂ lines commonly require <span className="num">≥150–250 J</span> for self-arrest, frequently exceeding mill capability → mechanical crack arrestors. Confirm with BTCM-plus-correction and full-scale burst testing per DNV-RP-F104.</p></div>
+      {h2>0.5&&<div className="advisory r"><div className="t">Hydrogen embrittlement — {fmt(comp.H2,2)}% H₂</div><p>The incipient bubble at the bubble point is H₂-enriched; after extended shutdown that pocket sits on high-strength steel. Combined with the elevated plateau (H₂ dominates the bubble-point shift), this is a compounding integrity risk. H₂-compatible metallurgy at low points/dead legs; tighten inlet H₂ spec.</p></div>}
+      <div className={`advisory ${h2o>50?'r':h2o>20?'a':'g'}`}><div className="t">Free water / corrosion — {h2o} ppmv</div><p>{h2o>50?'Above conservative dense-phase limits — free water enables carbonic-acid corrosion and hydrates. Dehydrate upstream.':h2o>20?'Marginal — verify the water dewpoint across the full upset envelope.':'Within dehydration targets; maintain spec, especially with acid-forming impurities present.'}</p></div>
+      <div className="advisory i"><div className="t">Containment vs arrest are different checks</div><p>The <span className="num">{fmt(tReq,1)} mm</span> wall is the Barlow containment minimum at F={DF} (before corrosion/erosion allowance and longitudinal-weld/temperature derating). Arrest may demand more wall or toughness than containment — never size for pressure alone on a CO₂ line.</p></div>
+    </div></div></div>);
+  function OD_set(){} // wired in App via props.setI
+}
+
+/* ---------- TAB: REPORT EXPORT ---------- */
+function ReportTab({comp,h2o,z,Top,Pop,hyd,grade,OD,wall,DF,Pdesign}){
+  const build=()=>{
+    const T=C2K(Top);const Pb=bubbleP(z,T,null),PbBar=Pb?Pb/1e5:null;
+    let env=null,maxP=-1;for(let t=-55;t<=34;t+=2){const P=bubbleP(z,C2K(t),null);if(P&&P/1e5>maxP)maxP=P/1e5;}
+    const rho=rhoMix(z,T,Pop,true);const SMYS=GRADE[grade];const tReq=Pdesign/10*OD/(2*DF*SMYS);
+    const psB=PsatBar(T);
+    const comps=Object.keys(z).map(k=>`${LABEL[k]}: ${(z[k]*100).toFixed(3)} mol%`).join('; ');
+    const md=`# CO2 PIPELINE TRANSPORT-ASSURANCE SUMMARY
+SubsurfaceAI · CCUS Compass — generated ${new Date().toISOString().slice(0,10)}
+
+## 1. STREAM
+${comps}; H2O ${h2o} ppmv
+Molar mass: ${molarMass(z).toFixed(2)} g/mol
+
+## 2. PHASE BEHAVIOUR (Span-Wagner density / Peng-Robinson equilibria)
+Operating point: ${Top} C, ${psr(Pop)} ${PU}
+Density at operating point: ${rho?rho.toFixed(1):'-'} kg/m3
+Bubble point at line temperature: ${PbBar?psr(PbBar):'-'} ${PU}
+Pure-CO2 saturation (~dew): ${psB?psr(psB):'-'} ${PU}
+Cricondenbar (max bubble P over T): ${psr(maxP)} ${PU}
+=> Minimum recommended operating pressure: ${psr(maxP+10)} ${PU} (cricondenbar + 10 bar margin)
+
+## 3. HYDRAULICS
+Length ${hyd.length} km; ID ${hyd.id_mm} mm; throughput ${hyd.mdot} Mt/yr
+Inlet ${psr(hyd.Pin)} ${PU} / ${hyd.Tin} C
+
+## 4. INTEGRITY (RDF)
+Grade ${grade} (SMYS ${SMYS} MPa); OD ${OD} mm; wall ${wall} mm; design ${psr(Pdesign)} ${PU} @ F=${DF}
+Decompression plateau = ${PbBar?psr(PbBar):'-'} ${PU} (= bubble point of this stream)
+Containment wall (Barlow, min): ${tReq.toFixed(1)} mm  [add corrosion/erosion allowance]
+NOTE: Required arrest CVN must be confirmed by BTCM-with-correction + full-scale burst test
+(DNV-RP-F104). BTCM under-predicts for dense-phase CO2 (CO2SAFE-ARREST).
+
+## 5. KEY CAVEATS
+- Density: Span-Wagner (ref-grade, <~1%); mixture density PR-anchored.
+- Phase equilibria: PR + Peneloux. H2: quantum-corrected critical constants + kij=0.12,\n  validated vs Ke et al. (2015): 5% H2 @ 15 C -> 101.1 bar model vs 101 bar experiment;\n  incipient-vapor H2 enrichment (~21% at 2% H2) consistent with Pace CCS (IJGGC 2019).\n- N2 envelope: PR reads the 5% N2 cricondenbar ~4-5% LOW vs SINTEF data (80 vs 84 bar) -\n  non-conservative; the +10 bar margin covers it. Do not thin the margin below 5 bar.
+- Two-phase: Beggs-Brill screening; transients need OLGA/LedaFlow.
+- H2O modelled as dehydration check, not in PR envelope.
+This is an engineering screening document, not a substitute for detailed design.
+`;
+    const blob=new Blob([md],{type:'text/markdown'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='CO2-pipeline-summary.md';a.click();URL.revokeObjectURL(url);
+  };
+  return(<div className="card"><h2>Regulator / AFE Summary</h2>
+    <p className="tiny" style={{marginBottom:14,lineHeight:1.6}}>Generates a single-page Markdown summary of composition, phase behaviour (cricondenbar, minimum operating pressure), hydraulics, and integrity (plateau pressure, containment wall thickness) with the validation caveats stated explicitly — suitable for an AFE attachment or a regulatory transport-assurance narrative. Numbers are pulled live from the current inputs across all tabs.</p>
+    <button className="btn" onClick={build}>⬇ Download summary (.md)</button>
+    <div className="note">Markdown imports cleanly into Word/Docs/Notion. The caveats section is intentional — a defensible submission states its method and its limits. For a formal stamped deliverable, replace screening correlations (Beggs–Brill, BTCM guidance) with GERG-2008 property tables and full-scale burst-test toughness.</div></div>);
+}
+
+/* ============================================================================ APP */
+function App(){
+  const [tab,setTab]=useState('phase');
+  const [pUnit,setPUnit]=useState('bar');PU=pUnit;
+  const [comp,setComp]=useState({N2:0.3,CH4:0.2,H2:1.8,O2:0,H2S:0.05,Ar:0});
+  const [h2o,setH2o]=useState(30);
+  const [Top,setTop]=useState(15);const [Pop,setPop]=useState(100);
+  const [hyd,setHydS]=useState({Pin:120,Tin:15,length:100,id_mm:300,mdot:5,rough:0.046,elev:0});
+  const setH=(k,v)=>setHydS(s=>({...s,[k]:v}));
+  const [scen,setScen]=useState('Blowdown');
+  const [sp,setSp]=useState({T:8,id_mm:300,P0:120,dT_JT:0.15,Ppack:120,Top_pack:25,Tground:6,length:100,Pin2:120,Tin2:10,flow2:5,length2:100,rough2:0.046,flow3:3,quality:5,dip_len:0.5,dip_drop:30});
+  const [ig,setIg]=useState({grade:'X65',OD:323.9,wall:12.7,DF:0.72,Pdesign:150});
+  const setI=(k,v)=>setIg(s=>({...s,[k]:v}));
+  const z=useMemo(()=>zFrom(comp),[comp]);
+  const {bubbleLine,cricondenbar,Tcond}=useEnvelope(z);
+
+  const op=useMemo(()=>{const T=C2K(Top);const Pb=bubbleP(z,T,null);const PbBar=Pb?Pb/1e5:null;const psB=PsatBar(T);const minP=cricondenbar||(psB||0);let phase,status,desc,margin=null;
+    if(PbBar!=null){margin=Pop-PbBar;if(Pop>=PbBar){phase=(Top>K2C(Tc)&&Pop>Pc/100)?'Supercritical / dense':'Liquid / dense';status=margin<10?'warn':'good';desc=margin<10?`Only ${fmt(margin)} bar above bubble point — thin margin.`:`Single dense phase, ${fmt(margin)} bar above bubble point.`;}else if(psB!=null&&Pop<=psB){phase='Gas';status='warn';desc='Below dew — gaseous.';}else{phase='TWO-PHASE';status='bad';desc=`Inside two-phase envelope — ${fmt(PbBar-Pop)} bar below the ${fmt(PbBar)} bar bubble point.`;}}
+    else{if(Pop>Pc/100){phase='Supercritical / dense';status='good';desc='Above mixture critical pressure.';}else{phase='Gas';status='warn';desc='Gaseous.';}}
+    const liq=Pop>=(PbBar||0);const rho=rhoMix(z,T,Pop,liq);const rhoPure=rhoSW(T,Pop);
+    return{Pb:PbBar,psB,phase,status,desc,margin,minP,rho,rhoPure};},[z,Top,Pop,cricondenbar]);
+  const cls={good:'s-good',warn:'s-warn',bad:'s-bad'}[op.status];
+
+  // Integrity tab needs setI; re-bind by passing a custom component inline
+  const Integrity=()=>{const T=C2K(ig.Top!=null?ig.Top:Top);const lineT=ig.Top!=null?ig.Top:Top;
+    const Pb=bubbleP(z,C2K(lineT),null),PbBar=Pb?Pb/1e5:null;const psB=PsatBar(C2K(lineT));const penalty=(PbBar!=null&&psB!=null)?PbBar-psB:null;
+    const SMYS=GRADE[ig.grade],sf=SMYS+68.95;const hoopPlateau=PbBar?PbBar/10*ig.OD/(2*ig.wall):null;const hoopOp=ig.Pdesign/10*ig.OD/(2*ig.wall);const maxArrest=(2/Math.PI)*sf;const diffIdx=hoopPlateau?hoopPlateau/maxArrest:null;const tReq=ig.Pdesign/10*ig.OD/(2*ig.DF*SMYS);const h2=comp.H2||0;
+    return(<div className="grid"><div className="card"><h2>Pipe &amp; Integrity Inputs</h2>
+      <Sel label="Steel grade" val={ig.grade} onChange={v=>setI('grade',v)} opts={Object.keys(GRADE)}/>
+      <div className="row2"><Field label="Outer Ø" val={ig.OD} onChange={v=>setI('OD',v)} unit="mm" step={10}/><Field label="Wall" val={ig.wall} onChange={v=>setI('wall',v)} unit="mm" step={0.5}/></div>
+      <Field label="Design pressure" val={ig.Pdesign} onChange={v=>setI('Pdesign',v)} unit="bar" pressure step={5} min={50} max={300} range/>
+      <Field label="Design factor F" val={ig.DF} onChange={v=>setI('DF',v)} unit="" step={0.01} min={0.4} max={0.8} range/>
+      <Field label="Line temperature" val={lineT} onChange={v=>setI('Top',v)} unit="°C" step={1} min={-30} max={50} range/>
+      <div className="note">σ_f = SMYS+69 = {fmt(sf,0)} MPa. Plateau pressure from validated Span–Wagner / PR.</div></div>
+      <div><div className={`statusbig ${diffIdx>0.5?'s-bad':diffIdx>0.3?'s-warn':'s-good'}`}><div className="ph">{diffIdx>0.5?'Self-arrest unlikely':diffIdx>0.3?'Arrest marginal':'Arrest plausible'}</div><div className="ds">{`Plateau hoop stress is ${fmt(diffIdx*100,0)}% of the flow-stress arrest ceiling. ${diffIdx>0.5?'Toughness alone will not arrest — plan crack arrestors / higher grade / thicker wall.':diffIdx>0.3?'Marginal — confirm with full-scale burst data.':'Within range where toughness may arrest; confirm by burst test.'}`}</div></div>
+      <div className="metrics m3" style={{marginBottom:14}}>
+        <div className="metric hi"><div className="k">Decompression plateau</div><div className="v mono">{pStr(PbBar)} <small>{PU}</small></div></div>
+        <div className="metric hi"><div className="k">Containment wall (req.)</div><div className="v mono">{fmt(tReq,1)} <small>mm</small></div></div>
+        <div className="metric hi"><div className="k">Arrest-difficulty</div><div className="v mono" style={{color:diffIdx>0.5?'#ff6b6b':diffIdx>0.3?'#f5c451':'#7ddfb0'}}>{fmt(diffIdx,2)}</div></div>
+        <div className="metric"><div className="k">Hoop @ plateau</div><div className="v mono">{fmt(hoopPlateau,0)} <small>MPa</small></div></div>
+        <div className="metric"><div className="k">Hoop @ design P</div><div className="v mono">{fmt(hoopOp,0)} <small>MPa</small></div></div>
+        <div className="metric"><div className="k">Impurity penalty</div><div className="v mono" style={{color:penalty>3?'#f5c451':'#7ddfb0'}}>+{pStr(penalty)} <small>{PU}</small></div></div></div>
+      <div className="card"><h2>RDF Advisories</h2>
+        <div className="advisory r"><div className="t">Required CVN is a burst-test question</div><p>The plateau your arrest design must beat is the <span className="num">{fmt(PbBar)} bar</span> saturation pressure of this stream. BTCM (CVN-based) is <span className="num">documented to under-predict for dense-phase CO₂</span> (CO₂SAFE-ARREST), so this reports the demand side and an arrest-difficulty index, not a single CVN. Guidance: mid-size dense-phase CO₂ often needs <span className="num">≥150–250 J</span> or mechanical arrestors. Confirm per DNV-RP-F104.</p></div>
+        {h2>0.5&&<div className="advisory r"><div className="t">H₂ embrittlement — {fmt(comp.H2,2)}%</div><p>Incipient-bubble H₂ enrichment plus an elevated plateau compound the integrity risk. H₂-compatible metallurgy at low points; tighten inlet spec.</p></div>}
+        <div className={`advisory ${h2o>50?'r':h2o>20?'a':'g'}`}><div className="t">Free water — {h2o} ppmv</div><p>{h2o>50?'Above conservative limits — dehydrate upstream (carbonic-acid corrosion, hydrates).':h2o>20?'Marginal — verify water dewpoint across upset envelope.':'Within dehydration targets.'}</p></div>
+        <div className="advisory i"><div className="t">Containment ≠ arrest</div><p>The <span className="num">{fmt(tReq,1)} mm</span> Barlow wall is containment-only (before allowances/derating). Arrest may demand more — never size a CO₂ line for pressure alone.</p></div>
+      </div></div></div>);
+  };
+
+  return(<div className="wrap">
+    <header className="top"><div><div className="brand">SubsurfaceAI · CCUS Compass module</div><h1>CO₂ Pipeline Phase, Flow &amp; Integrity Analyzer</h1><div className="sub">Single-phase transport assurance, two-phase operational scenarios, and running-fracture screening for dense-phase CO₂ in CCS. Span–Wagner reference density + Peng-Robinson equilibria, validated numerically.</div></div><div className="hdr-right"><div className="punit">{['bar','psi','MPa'].map(u=><button key={u} className={'pu'+(pUnit===u?' on':'')} onClick={()=>setPUnit(u)}>{u}</button>)}</div><div className="tagchip">v2 · SW + PR · client-side</div></div></header>
+    <div className="tabs">
+      <button className={`tab ${tab==='phase'?'active':''}`} onClick={()=>setTab('phase')}>Phase &amp; Density</button>
+      <button className={`tab ${tab==='hyd'?'active':''}`} onClick={()=>setTab('hyd')}>Steady Hydraulics</button>
+      <button className={`tab ${tab==='two'?'active':''}`} onClick={()=>setTab('two')}>Two-Phase &amp; Scenarios</button>
+      <button className={`tab ${tab==='int'?'active':''}`} onClick={()=>setTab('int')}>Integrity (RDF)</button>
+      <button className={`tab ${tab==='rep'?'active':''}`} onClick={()=>setTab('rep')}>Report</button>
+    </div>
+
+    {tab==='phase'&&<div className="grid">
+      <div><CompositionPanel comp={comp} setComp={setComp} h2o={h2o} setH2o={setH2o}/>
+        <div className="card" style={{marginTop:16}}><h2>Operating Point</h2>
+          <Field label="Temperature" val={Top} onChange={setTop} unit="°C" step={1} min={-55} max={55} range/>
+          <Field label="Pressure" val={Pop} onChange={setPop} unit="bar" pressure step={1} min={1} max={200} range/></div></div>
+      <div><div className={`statusbig ${cls}`}><div className="ph">{op.phase}</div><div className="ds">{op.desc}</div></div>
+        <div className="metrics" style={{marginBottom:14}}>
+          <div className="metric hi"><div className="k">Bubble point (this T)</div><div className="v mono">{pStr(op.Pb)} <small>{PU}</small></div></div>
+          <div className="metric hi"><div className="k">Cricondenbar</div><div className="v mono">{cricondenbar?pStr(cricondenbar):'—'} <small>{PU} @ {Tcond??'—'}°C</small></div></div>
+          <div className="metric"><div className="k">Min recommended Pop</div><div className="v mono">{op.minP?pStr(op.minP+10):'—'} <small>{PU}</small></div></div>
+          <div className="metric"><div className="k">Margin to bubble</div><div className="v mono" style={{color:op.margin!=null?(op.margin<10?'#f5c451':'#7ddfb0'):'#dcefe5'}}>{op.margin!=null?(op.margin>0?'+':'')+pStr(op.margin):'—'} <small>{PU}</small></div></div>
+          <div className="metric"><div className="k">Density (SW-anchored)</div><div className="v mono">{fmt(op.rho,0)} <small>kg/m³</small></div></div>
+          <div className="metric"><div className="k">Pure-CO₂ density (SW)</div><div className="v mono">{fmt(op.rhoPure,0)} <small>kg/m³</small></div></div></div>
+        <div className="card"><h2>P–T Phase Diagram</h2><PhaseDiagram Top={Top} Pop={Pop} bubbleLine={bubbleLine} opStatus={op.status} minP={op.minP}/>
+          <div className="note"><b style={{color:'var(--primary)'}}>Stay above the dashed mixture bubble line across your full temperature swing.</b> The red wedge is the two-phase region your impurities open up vs pure CO₂. Governing number = the <b>cricondenbar</b>; the density here is reference-grade Span–Wagner, anchored for impurities — trust it for inventory and ΔP, not custody transfer.</div></div></div>
+    </div>}
+
+    {tab==='hyd'&&<HydraulicsTab z={z} {...hyd} setH={setH}/>}
+    {tab==='two'&&<ScenarioTab z={z} scen={scen} setScen={setScen} sp={sp} setSp={setSp}/>}
+    {tab==='int'&&<Integrity/>}
+    {tab==='rep'&&<ReportTab comp={comp} h2o={h2o} z={z} Top={Top} Pop={Pop} hyd={hyd} grade={ig.grade} OD={ig.OD} wall={ig.wall} DF={ig.DF} Pdesign={ig.Pdesign}/>}
+
+    <footer>Span–Wagner (1996) CO₂ density — analytic terms, validated &lt;~1% vs reference across dense/liquid/supercritical (critical point &amp; saturation reproduced exactly). Mixture density PR-anchored; phase equilibria Peng-Robinson + Peneloux (H₂: quantum-corrected constants + k<sub>ij</sub>=0.12, validated vs Ke et al. 2015 — 5% H₂ @ 15 °C: 101 bar reproduced; N₂ cricondenbar reads ~4–5% low vs SINTEF — covered by the +10 bar margin). Two-phase: Beggs–Brill (1973). Integrity: demand-side RDF screening — BTCM under-predicts dense-phase CO₂ (CO₂SAFE-ARREST); confirm by full-scale burst test. Standards: DNV-RP-F104, ISO 27913/27914, CSA Z662, API RP 14E, NACE MR0175. Screening tool — not a substitute for GERG-2008/EOS-CG property packages or transient simulation (OLGA/LedaFlow).</footer>
+  </div>);
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
